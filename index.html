@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market Simulation</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #ffffff;
+      color: #000000;
+      margin: 0;
+      padding: 30px 20px;
+      line-height: 1.5;
+    }
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 22px;
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-size: 18px;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 15px;
+      margin-top: 0;
+      margin-bottom: 14px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    input[type="text"] {
+      font-size: 15px;
+      padding: 6px 8px;
+      border: 1px solid #767676;
+      width: 160px;
+      text-transform: uppercase;
+      margin-right: 8px;
+    }
+    button {
+      font-size: 15px;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    .trade-buttons {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+    }
+    .trade-buttons button {
+      flex: 1;
+      padding: 12px;
+      font-weight: bold;
+    }
+    #btn-buy:not(:disabled) {
+      background-color: #e6f4ea;
+      border: 1px solid #137333;
+      color: #137333;
+    }
+    #btn-sell:not(:disabled) {
+      background-color: #fce8e6;
+      border: 1px solid #c5221f;
+      color: #c5221f;
+    }
+    table.stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    table.stats-table td {
+      border: 1px solid #cccccc;
+      padding: 8px 10px;
+      width: 25%;
+    }
+    table.stats-table .lbl {
+      color: #555555;
+      font-size: 12px;
+      display: block;
+    }
+    table.stats-table .val {
+      font-weight: bold;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      width: 100%;
+      height: 280px;
+      border: 1px solid #999999;
+      display: block;
+      background: #ffffff;
+    }
+    .countdown-box {
+      border: 1px solid #999999;
+      padding: 50px 20px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .countdown-num {
+      font-size: 56px;
+      font-weight: bold;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .warning-text {
+      border: 1px solid #000000;
+      padding: 12px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .error {
+      color: #c5221f;
+      font-size: 14px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    .bottom-links {
+      margin-top: 32px;
+      padding-top: 12px;
+      border-top: 1px solid #dddddd;
+      font-size: 13px;
+      color: #555555;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .link-group {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #0000ee;
+      text-decoration: underline;
+      font-size: 13px;
+    }
+    .link-btn.danger {
+      color: #c5221f;
+    }
+
+    /* PRINT / PDF REPORT STYLES */
+    #print-report {
+      display: none;
+    }
+    @media print {
+      body {
+        padding: 0;
+        margin: 0;
+      }
+      .page {
+        display: none !important;
+      }
+      #print-report {
+        display: block !important;
+        width: 100%;
+      }
+      #print-report h1 {
+        font-size: 18px;
+        margin-bottom: 4px;
+      }
+      #print-report p {
+        font-size: 12px;
+        color: #444444;
+        margin-bottom: 14px;
+      }
+      #print-report table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      #print-report th, #print-report td {
+        border: 1px solid #000000;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      #print-report th {
+        background-color: #f0f0f0;
+        font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <!-- SCREEN 1: LOGIN -->
+  <div id="screen-login">
+    <h1>S&amp;P 500 Market Simulation</h1>
+    <p>You will do <strong>two 30-second rounds</strong>. Each round runs through one calendar year (Jan to Dec) of real S&amp;P 500 market data from a <strong>different historical year</strong>, so the market pattern in Round 2 will not be the same as Round 1.</p>
+    <p>You start each round with <strong>$10,000.00 already invested</strong> in the market. Try to end each round with as much money as possible. Your data is anonymous, and you can stop at any time by closing this window.</p>
+    
+    <p>
+      <label for="participant-code"><strong>Participant ID (e.g. P101):</strong></label><br />
+      <input type="text" id="participant-code" placeholder="P101" maxlength="6" autocomplete="off" />
+      <button onclick="initParticipant()">Continue</button>
+    </p>
+    <div id="login-error" class="error hidden">Enter a code starting with P followed by 2 to 4 numbers (like P101).</div>
+
+    <div class="bottom-links">
+      <span id="saved-count-label">Saved sessions on this browser: 0</span>
+      <div class="link-group">
+        <button class="link-btn" onclick="exportCSV()">Export CSV (Time Series)</button>
+        <button class="link-btn" onclick="exportPDF()">Export PDF</button>
+        <button class="link-btn danger" onclick="clearSavedData()">Clear Saved Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: ROUND INSTRUCTIONS -->
+  <div id="screen-instructions" class="hidden">
+    <h2 id="inst-title">Round 1 of 2</h2>
+    <p id="inst-text"></p>
+    <p id="inst-year-note" style="font-size: 14px; color: #444444;"></p>
+    <p><strong>How to play:</strong> You start <strong>100% invested</strong>. Press the <strong>Spacebar</strong> (or click the buttons) to switch between <strong>SELL (move everything to cash)</strong> and <strong>BUY (invest everything back into the market)</strong>.</p>
+    <p>While you hold cash, your balance does not change. You will not lose money if the market drops, and you will not gain money if it goes up. You can switch as many times as you want.</p>
+    <button onclick="beginCountdown()">Start Round</button>
+  </div>
+
+  <!-- SCREEN 2.5: 5-SECOND COUNTDOWN -->
+  <div id="screen-countdown" class="hidden">
+    <h2 id="cd-title">Round 1 of 2</h2>
+    <div class="countdown-box">
+      <p style="margin-bottom: 4px; color: #555555;">Get ready (you start 100% invested)</p>
+      <div class="countdown-num" id="cd-number">5</div>
+      <p style="margin-bottom: 0; font-size: 14px; color: #555555;">Starting in a moment...</p>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: ACTIVE SIMULATION -->
+  <div id="screen-game" class="hidden">
+    <h2 id="game-title">Round 1 of 2</h2>
+    <table class="stats-table">
+      <tr>
+        <td>
+          <span class="lbl">Time Left</span>
+          <span class="val" id="hud-time">30.00s</span>
+        </td>
+        <td>
+          <span class="lbl">S&amp;P 500 Index</span>
+          <span class="val" id="hud-price">--</span>
+        </td>
+        <td>
+          <span class="lbl">Position</span>
+          <span class="val" id="hud-pos">INVESTED</span>
+        </td>
+        <td>
+          <span class="lbl">Your Balance</span>
+          <span class="val" id="hud-total">$10,000.00</span>
+        </td>
+      </tr>
+    </table>
+
+    <!-- SEEING GRAPH (Dynamic Y-Axis S&P 500 line + buy/sell dots) -->
+    <div id="seeing-chart-wrapper">
+      <canvas id="chart" width="720" height="280"></canvas>
+    </div>
+
+    <!-- BLIND GRAPH (Moving vertical time bar only) -->
+    <div id="blind-chart-wrapper" class="hidden">
+      <canvas id="blind-canvas" width="720" height="280"></canvas>
+    </div>
+
+    <div class="trade-buttons">
+      <button id="btn-buy" onclick="executeTrade('BUY')" disabled>BUY (Invest 100%)</button>
+      <button id="btn-sell" onclick="executeTrade('SELL')">SELL (Hold Cash)</button>
+    </div>
+    <p id="spacebar-prompt" style="text-align: center; margin-top: 8px; font-size: 14px;">Press <strong>Spacebar</strong> to SELL (Hold Cash)</p>
+  </div>
+
+  <!-- SCREEN 4: END SCREEN -->
+  <div id="screen-end" class="hidden">
+    <h2>Results</h2>
+    <p>Saved under Participant ID <strong id="end-code"></strong>.</p>
+    
+    <table class="stats-table">
+      <tr>
+        <td style="width: 33.3%;">
+          <span class="lbl" id="end-r1-label">Round 1</span>
+          <span class="val" id="end-r1-balance">$10,000.00</span>
+        </td>
+        <td style="width: 33.3%;">
+          <span class="lbl" id="end-r2-label">Round 2</span>
+          <span class="val" id="end-r2-balance">$10,000.00</span>
+        </td>
+        <td style="width: 33.3%;">
+          <span class="lbl">Total Gain / Loss</span>
+          <span class="val" id="end-net-change">$0.00</span>
+        </td>
+      </tr>
+    </table>
+
+    <p id="end-year-summary" style="font-size: 14px; color: #444444;"></p>
+
+    <div class="warning-text">
+      <strong>DO NOT CLICK "NEXT PARTICIPANT".</strong><br />
+      Leave this screen open and wait quietly for the researcher to come over and explain the study.
+    </div>
+
+    <div class="bottom-links">
+      <button onclick="resetForNextParticipant()">Researcher Only: Next Participant</button>
+      <div class="link-group">
+        <button class="link-btn" onclick="exportCSV()">Export CSV (Time Series)</button>
+        <button class="link-btn" onclick="exportPDF()">Export PDF</button>
+        <button class="link-btn danger" onclick="clearSavedData()">Clear Saved Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN PRINT/PDF CONTAINER -->
+<div id="print-report"></div>
+
+<script>
+  const STORAGE_KEY = "sp500_blind_vs_seeing_study";
+
+  const YEAR_DATA = {
+    "2011": [
+      1257, 1271, 1286, 1295, 1310, 1327, 1321, 1304, 1314, 1332,
+      1363, 1345, 1316, 1287, 1268, 1320, 1343, 1292, 1199, 1178,
+      1162, 1218, 1173, 1131, 1194, 1224, 1285, 1253, 1192, 1246, 1257
+    ],
+    "2018": [
+      2673, 2743, 2786, 2872, 2619, 2713, 2747, 2712, 2640, 2663,
+      2727, 2705, 2779, 2718, 2801, 2816, 2850, 2901, 2871, 2913,
+      2885, 2767, 2658, 2723, 2781, 2678, 2760, 2633, 2545, 2485, 2506
+    ]
+  };
+
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const EXPERIMENTAL_GROUPS = [
+    {
+      groupName: "G1_BlindFirst_Blind2011_Seeing2018",
+      rounds: [
+        { visibility: "BLIND", year: "2011" },
+        { visibility: "SEEING", year: "2018" }
+      ]
+    },
+    {
+      groupName: "G2_BlindFirst_Blind2018_Seeing2011",
+      rounds: [
+        { visibility: "BLIND", year: "2018" },
+        { visibility: "SEEING", year: "2011" }
+      ]
+    },
+    {
+      groupName: "G3_SeeingFirst_Seeing2011_Blind2018",
+      rounds: [
+        { visibility: "SEEING", year: "2011" },
+        { visibility: "BLIND", year: "2018" }
+      ]
+    },
+    {
+      groupName: "G4_SeeingFirst_Seeing2018_Blind2011",
+      rounds: [
+        { visibility: "SEEING", year: "2018" },
+        { visibility: "BLIND", year: "2011" }
+      ]
+    }
+  ];
+
+  let session = {};
+  let roundState = {};
+  let animFrameId = null;
+  let countdownTimer = null;
+  let isRoundActive = false;
+
+  function updateSavedCountLabel() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const el = document.getElementById("saved-count-label");
+    if (el) {
+      el.textContent = `Saved sessions on this browser: ${records.length}`;
+    }
+  }
+  updateSavedCountLabel();
+
+  document.addEventListener("keydown", function(e) {
+    if (e.code === "Space") {
+      if (isRoundActive) {
+        e.preventDefault();
+        if (e.repeat) return;
+        executeTrade(roundState.inMarket ? "SELL" : "BUY");
+      } else if (!document.getElementById("screen-countdown").classList.contains("hidden")) {
+        e.preventDefault();
+      }
+    }
+  });
+
+  document.addEventListener("visibilitychange", function() {
+    if (!isRoundActive) return;
+
+    if (document.hidden) {
+      if (roundState.pausedAt === null) {
+        roundState.pausedAt = performance.now();
+      }
+      if (animFrameId !== null) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      return;
+    }
+
+    if (roundState.pausedAt !== null) {
+      roundState.startTime += performance.now() - roundState.pausedAt;
+      roundState.pausedAt = null;
+      tickLoop(performance.now());
+    }
+  });
+
+  function initParticipant() {
+    const codeInput = document.getElementById("participant-code").value.trim().toUpperCase();
+    const errorEl = document.getElementById("login-error");
+
+    if (!/^P\d{2,4}$/.test(codeInput)) {
+      errorEl.classList.remove("hidden");
+      return;
+    }
+    errorEl.classList.add("hidden");
+
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const isDuplicate = existing.some(r => r.participantCode === codeInput);
+    if (isDuplicate) {
+      const proceed = confirm(`Warning: Participant ID "${codeInput}" already exists in saved data. Do you still want to continue with this ID?`);
+      if (!proceed) return;
+    }
+
+    const assignedGroup = EXPERIMENTAL_GROUPS[Math.floor(Math.random() * EXPERIMENTAL_GROUPS.length)];
+
+    session = {
+      participantCode: codeInput,
+      groupName: assignedGroup.groupName,
+      rounds: assignedGroup.rounds,
+      currentRoundIdx: 0,
+      results: []
+    };
+
+    document.getElementById("screen-login").classList.add("hidden");
+    showInstructionsForRound(0);
+  }
+
+  function showInstructionsForRound(roundIdx) {
+    session.currentRoundIdx = roundIdx;
+    const config = session.rounds[roundIdx];
+    const isBlind = config.visibility === "BLIND";
+
+    const title = document.getElementById("inst-title");
+    const text = document.getElementById("inst-text");
+    const yearNote = document.getElementById("inst-year-note");
+
+    if (isBlind) {
+      title.textContent = `Round ${roundIdx + 1} of 2: Blind Round`;
+      text.innerHTML = `You start <strong>100% invested with $10,000.00</strong>. Over the next 30 seconds (Jan to Dec), press Spacebar to sell to cash or buy back in. <strong>You will NOT see the S&amp;P 500 chart, prices, or your balance until both rounds finish.</strong> A vertical line will move across the box to show time passing.`;
+    } else {
+      title.textContent = `Round ${roundIdx + 1} of 2: Visible Round`;
+      text.innerHTML = `You start <strong>100% invested with $10,000.00</strong>. Over the next 30 seconds (Jan to Dec), press Spacebar to sell to cash or buy back in. <strong>You WILL see the live S&amp;P 500 chart and your updating balance.</strong>`;
+    }
+
+    if (roundIdx === 0) {
+      yearNote.textContent = "Note: Round 1 and Round 2 use two different historical years of S&P 500 data (2011 and 2018, randomly assigned), so each round has its own market movement.";
+    } else {
+      yearNote.textContent = "Note: This round uses a different historical S&P 500 year than Round 1, so the market will not follow the same pattern.";
+    }
+
+    document.getElementById("screen-instructions").classList.remove("hidden");
+  }
+
+  function beginCountdown() {
+    if (document.activeElement) document.activeElement.blur();
+    if (countdownTimer) clearInterval(countdownTimer);
+
+    const roundIdx = session.currentRoundIdx;
+    const config = session.rounds[roundIdx];
+    const isBlind = config.visibility === "BLIND";
+
+    document.getElementById("screen-instructions").classList.add("hidden");
+    document.getElementById("screen-countdown").classList.remove("hidden");
+    document.getElementById("cd-title").textContent = `Round ${roundIdx + 1} of 2 (${isBlind ? "Blind" : "Visible"} Round)`;
+
+    let secondsLeft = 5;
+    const numEl = document.getElementById("cd-number");
+    numEl.textContent = secondsLeft;
+
+    countdownTimer = setInterval(() => {
+      if (document.hidden) return;
+      secondsLeft--;
+      if (secondsLeft > 0) {
+        numEl.textContent = secondsLeft;
+      } else {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        document.getElementById("screen-countdown").classList.add("hidden");
+        startCurrentRound();
+      }
+    }, 1000);
+  }
+
+  function startCurrentRound() {
+    if (document.activeElement) document.activeElement.blur();
+
+    const roundIdx = session.currentRoundIdx;
+    const config = session.rounds[roundIdx];
+    const isBlind = config.visibility === "BLIND";
+    const prices = YEAR_DATA[config.year];
+    const startPrice = prices[0];
+
+    roundState = {
+      roundIndex: roundIdx,
+      visibility: config.visibility,
+      yearKey: config.year,
+      prices: prices,
+      elapsed: 0,
+      cash: 0,
+      shares: 10000.00 / startPrice,
+      inMarket: true,
+      lastStateChangeSec: 0,
+      investedSeconds: 0,
+      trades: [],
+      history: [{ t: 0, price: startPrice }],
+      dollarSeries: [10000.00],
+      nextSampleSec: 1,
+      pausedAt: null,
+      startTime: performance.now()
+    };
+
+    isRoundActive = true;
+
+    document.getElementById("screen-game").classList.remove("hidden");
+    document.getElementById("game-title").textContent = `Round ${roundIdx + 1} of 2 (${isBlind ? "Blind" : "Visible"} Round)`;
+    document.getElementById("seeing-chart-wrapper").classList.toggle("hidden", isBlind);
+    document.getElementById("blind-chart-wrapper").classList.toggle("hidden", !isBlind);
+
+    updateControlStates();
+    tickLoop(roundState.startTime);
+  }
+
+  function getSmoothPrice(elapsedSec) {
+    const t = Math.max(0, Math.min(30, elapsedSec));
+    const idx = Math.floor(t);
+    if (idx >= 30) return roundState.prices[30];
+
+    const u = t - idx;
+    const p0 = roundState.prices[Math.max(0, idx - 1)];
+    const p1 = roundState.prices[idx];
+    const p2 = roundState.prices[Math.min(30, idx + 1)];
+    const p3 = roundState.prices[Math.min(30, idx + 2)];
+
+    const u2 = u * u;
+    const u3 = u2 * u;
+
+    const tension = 0.35;
+    const m1 = tension * (p2 - p0);
+    const m2 = tension * (p3 - p1);
+
+    const h00 = 2 * u3 - 3 * u2 + 1;
+    const h10 = u3 - 2 * u2 + u;
+    const h01 = -2 * u3 + 3 * u2;
+    const h11 = u3 - u2;
+
+    return h00 * p1 + h10 * m1 + h01 * p2 + h11 * m2;
+  }
+
+  function tickLoop(now) {
+    if (!isRoundActive || document.hidden) return;
+
+    const elapsedSec = Math.min(30, (now - roundState.startTime) / 1000);
+    roundState.elapsed = elapsedSec;
+
+    // Sample exact dollar balance at every integer second (1s..30s)
+    while (roundState.nextSampleSec <= 30 && elapsedSec >= roundState.nextSampleSec) {
+      const samplePrice = getSmoothPrice(roundState.nextSampleSec);
+      const sampleDollar = roundState.inMarket ? roundState.shares * samplePrice : roundState.cash;
+      roundState.dollarSeries.push(Number(sampleDollar.toFixed(2)));
+      roundState.nextSampleSec++;
+    }
+
+    const currentPrice = getSmoothPrice(elapsedSec);
+    const userDollar = roundState.inMarket ? roundState.shares * currentPrice : roundState.cash;
+
+    roundState.history.push({
+      t: elapsedSec,
+      price: currentPrice
+    });
+
+    updateHUD(elapsedSec, currentPrice, userDollar);
+    if (roundState.visibility === "SEEING") {
+      drawSeeingChart();
+    } else {
+      drawBlindChart(elapsedSec);
+    }
+
+    if (elapsedSec >= 30) {
+      finishRound();
+    } else {
+      animFrameId = requestAnimationFrame(tickLoop);
+    }
+  }
+
+  function executeTrade(action) {
+    if (!isRoundActive || document.hidden) return;
+    if (document.activeElement) document.activeElement.blur();
+
+    const elapsedSec = Math.min(30, (performance.now() - roundState.startTime) / 1000);
+    const currentPrice = getSmoothPrice(elapsedSec);
+    const timeStr = elapsedSec.toFixed(2);
+
+    if (action === "BUY" && !roundState.inMarket) {
+      roundState.shares = roundState.cash / currentPrice;
+      roundState.cash = 0;
+      roundState.inMarket = true;
+      roundState.lastStateChangeSec = elapsedSec;
+      roundState.trades.push({
+        action: "BUY",
+        t: elapsedSec,
+        elapsedSec: timeStr,
+        price: currentPrice
+      });
+    } else if (action === "SELL" && roundState.inMarket) {
+      roundState.investedSeconds += (elapsedSec - roundState.lastStateChangeSec);
+      roundState.cash = roundState.shares * currentPrice;
+      roundState.shares = 0;
+      roundState.inMarket = false;
+      roundState.lastStateChangeSec = elapsedSec;
+      roundState.trades.push({
+        action: "SELL",
+        t: elapsedSec,
+        elapsedSec: timeStr,
+        price: currentPrice
+      });
+    }
+
+    const userDollar = roundState.inMarket ? roundState.shares * currentPrice : roundState.cash;
+    updateControlStates();
+    updateHUD(elapsedSec, currentPrice, userDollar);
+    if (roundState.visibility === "SEEING") {
+      drawSeeingChart();
+    } else {
+      drawBlindChart(elapsedSec);
+    }
+  }
+
+  function updateControlStates() {
+    document.getElementById("btn-buy").disabled = roundState.inMarket;
+    document.getElementById("btn-sell").disabled = !roundState.inMarket;
+    const promptEl = document.getElementById("spacebar-prompt");
+    if (roundState.inMarket) {
+      promptEl.innerHTML = `Press <strong>Spacebar</strong> to SELL (Hold Cash)`;
+    } else {
+      promptEl.innerHTML = `Press <strong>Spacebar</strong> to BUY (Invest 100%)`;
+    }
+  }
+
+  function updateHUD(elapsedSec, currentPrice, userDollar) {
+    const isBlind = roundState.visibility === "BLIND";
+    const timeLeft = Math.max(0, 30 - elapsedSec);
+    const timeEl = document.getElementById("hud-time");
+    timeEl.textContent = timeLeft.toFixed(2) + "s";
+    timeEl.style.color = timeLeft <= 5 ? "#c5221f" : "#000000";
+
+    const posEl = document.getElementById("hud-pos");
+    posEl.textContent = roundState.inMarket ? "INVESTED" : "CASH";
+    posEl.style.color = roundState.inMarket ? "#137333" : "#444444";
+
+    const priceEl = document.getElementById("hud-price");
+    const totalEl = document.getElementById("hud-total");
+
+    if (isBlind) {
+      priceEl.textContent = "HIDDEN";
+      priceEl.style.color = "#888888";
+      totalEl.textContent = "HIDDEN";
+      totalEl.style.color = "#888888";
+    } else {
+      priceEl.textContent = currentPrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      priceEl.style.color = "#000000";
+      totalEl.textContent = "$" + userDollar.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      totalEl.style.color = userDollar >= 10000 ? "#137333" : "#c5221f";
+    }
+  }
+
+  function drawSeeingChart() {
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padLeft = 56;
+    const padRight = 18;
+    const padTop = 18;
+    const padBottom = 28;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    // Dynamic Y-axis scaling with a 6% minimum span
+    const seenPrices = roundState.history.map(pt => pt.price);
+    const rawMin = Math.min(...seenPrices);
+    const rawMax = Math.max(...seenPrices);
+    const midPrice = (rawMin + rawMax) / 2;
+    const minSpan = roundState.prices[0] * 0.06;
+    const span = Math.max(rawMax - rawMin, minSpan);
+    const minP = (midPrice - span / 2) - span * 0.15;
+    const maxP = (midPrice + span / 2) + span * 0.15;
+
+    const getX = (t) => padLeft + (t / 30) * plotW;
+    const getY = (val) => padTop + plotH - ((val - minP) / (maxP - minP)) * plotH;
+
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const val = minP + ((maxP - minP) / steps) * i;
+      const y = getY(val);
+      ctx.strokeStyle = "#eeeeee";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(padLeft + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#555555";
+      ctx.fillText(Math.round(val).toLocaleString(), padLeft - 8, y);
+    }
+
+    ctx.fillStyle = "#555555";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    MONTHS.forEach((month, idx) => {
+      const x = padLeft + (idx / (MONTHS.length - 1)) * plotW;
+      ctx.fillText(month, x, padTop + plotH + 8);
+    });
+
+    if (roundState.history.length > 0) {
+      ctx.strokeStyle = "#137333";
+      ctx.lineWidth = 2.25;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      roundState.history.forEach((pt, idx) => {
+        const x = getX(pt.t);
+        const y = getY(pt.price);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const lastPt = roundState.history[roundState.history.length - 1];
+      ctx.fillStyle = "#137333";
+      ctx.beginPath();
+      ctx.arc(getX(lastPt.t), getY(lastPt.price), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    roundState.trades.forEach(tr => {
+      const x = getX(tr.t);
+      const y = getY(tr.price);
+      ctx.fillStyle = tr.action === "BUY" ? "#137333" : "#c5221f";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  function drawBlindChart(elapsedSec) {
+    const canvas = document.getElementById("blind-canvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padLeft = 24;
+    const padRight = 24;
+    const padTop = 18;
+    const padBottom = 28;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    MONTHS.forEach((month, idx) => {
+      const x = padLeft + (idx / (MONTHS.length - 1)) * plotW;
+      ctx.strokeStyle = "#eeeeee";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, padTop);
+      ctx.lineTo(x, padTop + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = "#555555";
+      ctx.fillText(month, x, padTop + plotH + 8);
+    });
+
+    ctx.strokeStyle = "#cccccc";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padLeft, padTop, plotW, plotH);
+
+    const currentX = padLeft + (elapsedSec / 30) * plotW;
+
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(currentX, padTop);
+    ctx.lineTo(currentX, padTop + plotH);
+    ctx.stroke();
+
+    const midY = padTop + plotH / 2;
+    roundState.trades.forEach(tr => {
+      const x = padLeft + (tr.t / 30) * plotW;
+      ctx.fillStyle = tr.action === "BUY" ? "#137333" : "#c5221f";
+      ctx.beginPath();
+      ctx.arc(x, midY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#555555";
+    ctx.font = "13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Market Hidden", padLeft + plotW / 2, midY - 22);
+  }
+
+  function finishRound() {
+    isRoundActive = false;
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+
+    if (roundState.inMarket) {
+      roundState.investedSeconds += (30 - roundState.lastStateChangeSec);
+    }
+    const investedSecClamped = Math.max(0, Math.min(30, roundState.investedSeconds));
+    const investedPct = Math.round((investedSecClamped / 30) * 100);
+
+    const finalPrice = roundState.prices[30];
+    const finalBalance = roundState.inMarket ? roundState.shares * finalPrice : roundState.cash;
+    while (roundState.dollarSeries.length < 31) {
+      roundState.dollarSeries.push(Number(finalBalance.toFixed(2)));
+    }
+    roundState.dollarSeries[30] = Number(finalBalance.toFixed(2));
+
+    const netReturnPct = (((finalBalance - 10000) / 10000) * 100).toFixed(2);
+    const buyCount = roundState.trades.filter(t => t.action === "BUY").length;
+    const sellCount = roundState.trades.filter(t => t.action === "SELL").length;
+    const firstTradeTime = roundState.trades.length > 0 ? roundState.trades[0].elapsedSec : "NA";
+    const tradeLogString = roundState.trades.map(t => `${t.action}@${t.elapsedSec}s($${t.price.toFixed(2)})`).join(" | ") || "NONE";
+
+    session.results.push({
+      roundNumber: roundState.roundIndex + 1,
+      visibility: roundState.visibility,
+      year: roundState.yearKey,
+      finalBalance: finalBalance.toFixed(2),
+      netReturnPct: netReturnPct,
+      totalTrades: roundState.trades.length,
+      buyCount: buyCount,
+      sellCount: sellCount,
+      investedSeconds: investedSecClamped.toFixed(2),
+      investedPct: investedPct,
+      firstReactionSec: firstTradeTime,
+      tradeSequence: tradeLogString,
+      dollarSeries: roundState.dollarSeries.slice(0, 31)
+    });
+
+    document.getElementById("screen-game").classList.add("hidden");
+
+    if (roundState.roundIndex === 0) {
+      showInstructionsForRound(1);
+    } else {
+      saveSessionAndFinish();
+    }
+  }
+
+  function saveSessionAndFinish() {
+    const rBlind = session.results.find(r => r.visibility === "BLIND");
+    const rSeeing = session.results.find(r => r.visibility === "SEEING");
+    const r1 = session.results[0];
+    const r2 = session.results[1];
+
+    const record = {
+      timestamp: new Date().toISOString(),
+      participantCode: session.participantCode,
+      experimentalGroup: session.groupName,
+      r1_visibility: r1.visibility,
+      r1_year: r1.year,
+      r1_finalBalance: r1.finalBalance,
+      r2_visibility: r2.visibility,
+      r2_year: r2.year,
+      r2_finalBalance: r2.finalBalance,
+      blind_year: rBlind.year,
+      blind_finalBalance: rBlind.finalBalance,
+      blind_returnPct: rBlind.netReturnPct,
+      blind_totalTrades: rBlind.totalTrades,
+      blind_buyCount: rBlind.buyCount,
+      blind_sellCount: rBlind.sellCount,
+      blind_investedSeconds: rBlind.investedSeconds,
+      blind_investedPct: rBlind.investedPct,
+      blind_firstReactionSec: rBlind.firstReactionSec,
+      blind_tradeSequence: rBlind.tradeSequence,
+      blind_dollarSeries: rBlind.dollarSeries,
+      seeing_year: rSeeing.year,
+      seeing_finalBalance: rSeeing.finalBalance,
+      seeing_returnPct: rSeeing.netReturnPct,
+      seeing_totalTrades: rSeeing.totalTrades,
+      seeing_buyCount: rSeeing.buyCount,
+      seeing_sellCount: rSeeing.sellCount,
+      seeing_investedSeconds: rSeeing.investedSeconds,
+      seeing_investedPct: rSeeing.investedPct,
+      seeing_firstReactionSec: rSeeing.firstReactionSec,
+      seeing_tradeSequence: rSeeing.tradeSequence,
+      seeing_dollarSeries: rSeeing.dollarSeries
+    };
+
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    existing.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+    updateSavedCountLabel();
+
+    const r1Val = Number(r1.finalBalance);
+    const r2Val = Number(r2.finalBalance);
+    const netDiff = (r1Val - 10000) + (r2Val - 10000);
+
+    document.getElementById("end-code").textContent = session.participantCode;
+    document.getElementById("end-r1-label").textContent = `Round 1 (${r1.visibility} - ${r1.year})`;
+    document.getElementById("end-r1-balance").textContent = "$" + r1Val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById("end-r2-label").textContent = `Round 2 (${r2.visibility} - ${r2.year})`;
+    document.getElementById("end-r2-balance").textContent = "$" + r2Val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const netEl = document.getElementById("end-net-change");
+    netEl.textContent = (netDiff >= 0 ? "+":"-") + Math.abs(netDiff).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    netEl.style.color = netDiff >= 0 ? "#137333" : "#c5221f";
+
+    document.getElementById("end-year-summary").textContent = `Round 1 used S&P 500 data from ${r1.year} (${r1.visibility}), and Round 2 used S&P 500 data from ${r2.year} (${r2.visibility}).`;
+
+    document.getElementById("screen-end").classList.remove("hidden");
+  }
+
+  function resetForNextParticipant() {
+    const confirmed = confirm("Researcher check: Has the student finished debriefing and are you ready to reset?");
+    if (!confirmed) return;
+
+    document.getElementById("participant-code").value = "";
+    document.getElementById("screen-end").classList.add("hidden");
+    document.getElementById("screen-login").classList.remove("hidden");
+    updateSavedCountLabel();
+  }
+
+  function clearSavedData() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (records.length === 0) {
+      alert("There is no saved data to clear.");
+      return;
+    }
+    const firstCheck = confirm(`Delete all ${records.length} saved participant record(s) from this browser? Make sure you have already exported your PDF/CSV.`);
+    if (!firstCheck) return;
+    const secondCheck = confirm("Are you sure? This permanently erases the stored sessions on this browser.");
+    if (!secondCheck) return;
+
+    localStorage.removeItem(STORAGE_KEY);
+    updateSavedCountLabel();
+    alert("All saved sessions have been cleared.");
+  }
+
+  // Reconstructs a 31-point dollar series even for older saved records that only logged trade timestamps
+  function getDollarSeriesForCondition(record, conditionPrefix) {
+    const existingSeries = record[`${conditionPrefix}_dollarSeries`];
+    if (Array.isArray(existingSeries) && existingSeries.length === 31) {
+      return existingSeries;
+    }
+
+    const year = record[`${conditionPrefix}_year`];
+    const prices = YEAR_DATA[year];
+    const seqStr = record[`${conditionPrefix}_tradeSequence`] || "NONE";
+    const trades = [];
+
+    if (seqStr !== "NONE") {
+      seqStr.split(" | ").forEach(part => {
+        const match = part.match(/^(BUY|SELL)@([\d.]+)s\(\$([\d.]+)\)$/);
+        if (match) {
+          trades.push({ action: match[1], t: parseFloat(match[2]), price: parseFloat(match[3]) });
+        }
+      });
+    }
+
+    const getPriceAt = (t) => {
+      if (t <= 0) return prices[0];
+      if (t >= 30) return prices[30];
+      const idx = Math.floor(t);
+      const u = t - idx;
+      const p0 = prices[Math.max(0, idx - 1)];
+      const p1 = prices[idx];
+      const p2 = prices[Math.min(30, idx + 1)];
+      const p3 = prices[Math.min(30, idx + 2)];
+      const u2 = u * u, u3 = u2 * u, tension = 0.35;
+      const m1 = tension * (p2 - p0), m2 = tension * (p3 - p1);
+      return (2*u3 - 3*u2 + 1)*p1 + (u3 - 2*u2 + u)*m1 + (-2*u3 + 3*u2)*p2 + (u3 - u2)*m2;
+    };
+
+    let inMarket = true;
+    let shares = 10000 / prices[0];
+    let cash = 0;
+    let tradeIdx = 0;
+    const series = [];
+
+    for (let sec = 0; sec <= 30; sec++) {
+      while (tradeIdx < trades.length && trades[tradeIdx].t <= sec) {
+        const tr = trades[tradeIdx];
+        if (tr.action === "SELL" && inMarket) {
+          cash = shares * tr.price;
+          shares = 0;
+          inMarket = false;
+        } else if (tr.action === "BUY" && !inMarket) {
+          shares = cash / tr.price;
+          cash = 0;
+          inMarket = true;
+        }
+        tradeIdx++;
+      }
+      const p = getPriceAt(sec);
+      const bal = inMarket ? shares * p : cash;
+      series.push(Number(bal.toFixed(2)));
+    }
+    return series;
+  }
+
+  function exportCSV() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (records.length === 0) {
+      alert("No data saved on this browser yet.");
+      return;
+    }
+
+    // Build wide table: Second (0..30) as rows, each participant's Blind & Seeing series as columns
+    // Ideal for plotting all individual participant curves on one line chart in Excel / Google Sheets
+    const headers = ["Second"];
+    const columns = [];
+
+    records.forEach(r => {
+      const blindSeries = getDollarSeriesForCondition(r, "blind");
+      const seeingSeries = getDollarSeriesForCondition(r, "seeing");
+
+      headers.push(`${r.participantCode}_BLIND_${r.blind_year}`);
+      columns.push(blindSeries);
+
+      headers.push(`${r.participantCode}_SEEING_${r.seeing_year}`);
+      columns.push(seeingSeries);
+    });
+
+    const csvLines = [headers.join(",")];
+    for (let sec = 0; sec <= 30; sec++) {
+      const row = [sec];
+      columns.forEach(col => row.push(col[sec].toFixed(2)));
+      csvLines.push(row.join(","));
+    }
+
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sp500_participant_curves_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function exportPDF() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (records.length === 0) {
+      alert("No data saved on this browser yet.");
+      return;
+    }
+
+    const reportEl = document.getElementById("print-report");
+    const generatedDate = new Date().toLocaleString();
+
+    let rowsHTML = records.map(r => {
+      const blindTime = r.blind_investedSeconds !== undefined ? `${escapeHTML(r.blind_investedSeconds)}s (${escapeHTML(r.blind_investedPct)}%)` : "N/A";
+      const seeingTime = r.seeing_investedSeconds !== undefined ? `${escapeHTML(r.seeing_investedSeconds)}s (${escapeHTML(r.seeing_investedPct)}%)` : "N/A";
+
+      return `
+        <tr>
+          <td><strong>${escapeHTML(r.participantCode)}</strong><br/><span style="font-size:10px;color:#555;">${escapeHTML(r.timestamp.slice(0, 19).replace("T", " "))}</span></td>
+          <td>${escapeHTML(r.r1_visibility)} (${escapeHTML(r.r1_year)})<br/>$${Number(r.r1_finalBalance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>${escapeHTML(r.r2_visibility)} (${escapeHTML(r.r2_year)})<br/>$${Number(r.r2_finalBalance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td>
+            <strong>$${Number(r.blind_finalBalance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> (${escapeHTML(r.blind_returnPct)}%)<br/>
+            Year: ${escapeHTML(r.blind_year)} | Time invested: ${blindTime}<br/>
+            Trades: ${escapeHTML(r.blind_totalTrades)} (Sells: ${escapeHTML(r.blind_sellCount)}, Buys: ${escapeHTML(r.blind_buyCount)})<br/>
+            First action: ${escapeHTML(r.blind_firstReactionSec)}s<br/>
+            <span style="font-size:10px;">${escapeHTML(r.blind_tradeSequence)}</span>
+          </td>
+          <td>
+            <strong>$${Number(r.seeing_finalBalance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> (${escapeHTML(r.seeing_returnPct)}%)<br/>
+            Year: ${escapeHTML(r.seeing_year)} | Time invested: ${seeingTime}<br/>
+            Trades: ${escapeHTML(r.seeing_totalTrades)} (Sells: ${escapeHTML(r.seeing_sellCount)}, Buys: ${escapeHTML(r.seeing_buyCount)})<br/>
+            First action: ${escapeHTML(r.seeing_firstReactionSec)}s<br/>
+            <span style="font-size:10px;">${escapeHTML(r.seeing_tradeSequence)}</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    reportEl.innerHTML = `
+      <h1>S&amp;P 500 Market Simulation Results</h1>
+      <p>Exported: ${escapeHTML(generatedDate)} | Total Participants: ${records.length}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Participant</th>
+            <th>Round 1</th>
+            <th>Round 2</th>
+            <th>Blind Condition</th>
+            <th>Seeing Condition</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHTML}
+        </tbody>
+      </table>
+    `;
+
+    window.print();
+  }
+</script>
+</body>
+</html>
+
+
